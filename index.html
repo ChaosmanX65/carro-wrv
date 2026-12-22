@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#155eaf" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Abastecimentos, consumo, manutenção e OBD-II do Honda WR-V, tudo no aparelho.">
+<title>Carro WR-V</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<style>
+/* ======================================================= cores (claro e escuro) */
+:root {
+  color-scheme: light;
+  --fundo: #f3f5f8;
+  --cartao: #ffffff;
+  --texto: #191919;
+  --texto2: #5c6470;
+  --borda: #dde2e9;
+  --campo: #f7f8fa;
+  --acento: #155eaf;
+  --acento-texto: #ffffff;
+  --perigo: #c62828;
+  --ok: #1b7f3b;
+  --breve: #9a5b00;
+  --vencido: #c62828;
+  /* séries dos gráficos (paleta validada para daltonismo) */
+  --etanol: #00b894;
+  --gasolina: #f47230;
+  --mistura: #257de0;
+  --gasto-combustivel: #6a4ce2;
+  --gasto-manutencao: #f2a600;
+  --linha-media: #191919;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo: #0f1215;
+    --cartao: #1a1e23;
+    --texto: #eef1f4;
+    --texto2: #9aa3ad;
+    --borda: #2c323a;
+    --campo: #22272e;
+    --acento: #4b8fe0;
+    --acento-texto: #0f1215;
+    --perigo: #ef6b6b;
+    --ok: #4cc27a;
+    --breve: #e0a33a;
+    --vencido: #ef6b6b;
+    --etanol: #00a888;
+    --gasolina: #e76624;
+    --mistura: #338ced;
+    --gasto-combustivel: #9887ef;
+    --gasto-manutencao: #d28e05;
+    --linha-media: #eef1f4;
+  }
+}
+
+/* ======================================================= base */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+h1, h2 { margin: 0; font-weight: 650; }
+h2 { font-size: 1.05rem; }
+button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.topo {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--acento); color: var(--acento-texto);
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+}
+.topo h1 { font-size: 1.15rem; }
+main { max-width: 640px; margin: 0 auto; padding: 12px; }
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cartao > h2 { margin-bottom: 10px; }
+.legenda, .vazio { color: var(--texto2); font-size: .88rem; margin: 8px 0 0; }
+.vazio { list-style: none; }
+
+/* ======================================================= formulários */
+label { display: block; font-size: .85rem; color: var(--texto2); }
+input, select {
+  display: block; width: 100%; min-height: 46px; margin-top: 4px;
+  padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px;
+  background: var(--campo); font-size: 1.05rem;
+}
+input:focus, select:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+input.calculado { color: var(--texto2); font-style: italic; }
+.linha { display: grid; gap: 10px; margin-bottom: 10px; }
+.linha.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.linha.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+fieldset.segmentado { border: 0; padding: 0; margin: 0 0 10px; }
+fieldset.segmentado legend { font-size: .85rem; color: var(--texto2); padding: 0; margin-bottom: 4px; }
+.opcoes { display: flex; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+.opcoes label { flex: 1; margin: 0; color: var(--texto); position: relative; }
+.opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
+.opcoes span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px;
+  background: var(--campo); border-left: 1px solid var(--borda); font-size: .98rem;
+}
+.opcoes label:first-child span { border-left: 0; }
+.opcoes input:checked + span { background: var(--acento); color: var(--acento-texto); font-weight: 600; }
+.opcoes input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: -3px; }
+
+button {
+  min-height: 44px; padding: 8px 16px; border-radius: 10px;
+  border: 1px solid var(--borda); background: var(--campo); cursor: pointer;
+}
+button.primario { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); font-weight: 600; }
+button.perigo { color: var(--perigo); }
+button.pequeno { min-height: 36px; padding: 4px 12px; font-size: .92rem; }
+button:disabled { opacity: .5; }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.acoes .primario { flex: 1; }
+.erro { color: var(--perigo); font-size: .92rem; margin: 0 0 10px; min-height: 0; }
+.erro:empty { display: none; }
+
+/* ======================================================= listas */
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li + li { border-top: 1px solid var(--borda); }
+.item {
+  display: block; width: 100%; text-align: left; border: 0; border-radius: 0;
+  background: none; padding: 10px 2px; min-height: 0;
+}
+.item-linha { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.item-linha.sub { color: var(--texto2); font-size: .88rem; margin-top: 2px; }
+.consumo { font-weight: 650; color: var(--texto); white-space: nowrap; }
+.marca { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+.marca.etanol { background: var(--etanol); }
+.marca.gasolina { background: var(--gasolina); }
+.marca.mistura { background: var(--mistura); }
+
+.lembrete { display: flex; align-items: center; gap: 8px; }
+.lembrete .item { flex: 1; }
+.selo { font-size: .78rem; font-weight: 650; white-space: nowrap; }
+.selo::before { content: "●"; margin-right: 4px; }
+.selo.ok { color: var(--ok); }
+.selo.breve { color: var(--breve); }
+.selo.vencido { color: var(--vencido); }
+
+/* ======================================================= painel */
+.alerta {
+  display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao);
+  border-left: 6px solid var(--breve);
+}
+.alerta.vencido { border-left-color: var(--vencido); }
+.alerta strong { display: block; }
+.alerta span { color: var(--texto2); font-size: .9rem; }
+
+.numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.numero { background: var(--campo); border-radius: 10px; padding: 10px; }
+.numero span { display: block; font-size: .8rem; color: var(--texto2); }
+.numero strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.numero small { color: var(--texto2); font-size: .78rem; }
+
+.cmp-linha { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: baseline; padding: 6px 0; }
+.cmp-linha small { grid-column: 2 / 4; color: var(--texto2); }
+.cmp-linha strong { font-variant-numeric: tabular-nums; }
+.cmp-linha.melhor strong { font-size: 1.1rem; }
+.veredito { font-weight: 650; margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--campo); }
+
+.medias { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; margin-bottom: 8px; }
+.medias b { font-variant-numeric: tabular-nums; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { fill: var(--texto2); font-size: 11px; }
+.grafico .grade { stroke: var(--borda); stroke-width: 1; }
+.grafico .media { fill: none; stroke: var(--linha-media); stroke-width: 2; stroke-dasharray: 5 4; }
+.grafico .ponto { stroke: var(--cartao); stroke-width: 2; }
+.grafico .ponto.etanol { fill: var(--etanol); }
+.grafico .ponto.gasolina { fill: var(--gasolina); }
+.grafico .ponto.mistura { fill: var(--mistura); }
+.grafico .alvo { fill: transparent; cursor: pointer; }
+.chaves { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--texto2); margin-top: 6px; }
+.chave-media::before { content: ""; display: inline-block; width: 16px; border-top: 2px dashed var(--linha-media); vertical-align: middle; margin-right: 6px; }
+
+.mes { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.mes-nome { font-size: .85rem; color: var(--texto2); }
+.mes-barra { display: flex; gap: 2px; height: 14px; }
+.mes-barra i { display: block; height: 100%; }
+.mes-barra i:last-child { border-radius: 0 4px 4px 0; }
+.mes-barra .combustivel, .marca.combustivel { background: var(--gasto-combustivel); }
+.mes-barra .manutencao, .marca.manutencao { background: var(--gasto-manutencao); }
+.mes-valor { font-size: .88rem; font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+
+/* ======================================================= OBD */
+.medidores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.medidor { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 12px; }
+.medidor span { display: block; font-size: .82rem; color: var(--texto2); }
+.medidor strong { font-size: 1.9rem; font-variant-numeric: tabular-nums; }
+.medidor small { color: var(--texto2); margin-left: 4px; }
+.status { margin: 0 0 10px; }
+.status.ok { color: var(--ok); }
+.status.erro { color: var(--perigo); }
+.dtc strong { font-family: ui-monospace, monospace; margin-right: 8px; }
+.dtc small { display: block; color: var(--texto2); }
+.dtc li { padding: 8px 0; }
+
+/* ======================================================= navegação e avisos */
+.abas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--cartao); border-top: 1px solid var(--borda);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.abas button {
+  border: 0; border-radius: 0; background: none; min-height: 64px; padding: 6px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: .75rem; color: var(--texto2);
+}
+.abas svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.abas button[aria-current="page"] { color: var(--acento); font-weight: 650; }
+
+.aviso {
+  position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 20;
+  max-width: 616px; margin: 0 auto; padding: 12px 14px; border-radius: 12px;
+  background: var(--texto); color: var(--fundo); font-size: .95rem;
+  opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.aviso.visivel { opacity: 1; transform: none; }
+.aviso.erro { background: var(--perigo); color: #fff; }
+
+dialog {
+  width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px;
+  border: 1px solid var(--borda); border-radius: 16px; background: var(--cartao); color: var(--texto);
+}
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin-bottom: 12px; }
+</style>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="topo"><h1 id="titulo">Painel</h1></header>
+
+<main>
+  <!-- ================================================= PAINEL -->
+  <section id="tela-painel" class="tela">
+    <div id="alertas"></div>
+
+    <article class="cartao">
+      <h2>Etanol ou gasolina?</h2>
+      <div class="linha duas">
+        <label>Etanol (R$/L) <input id="cmp-etanol" inputmode="decimal" autocomplete="off"></label>
+        <label>Gasolina (R$/L) <input id="cmp-gasolina" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div id="cmp-resultado"></div>
+    </article>
+
+    <article class="cartao">
+      <div class="cab">
+        <h2>Resumo</h2>
+        <select id="periodo" aria-label="Período" style="width:auto;min-height:38px;margin:0"></select>
+      </div>
+      <div id="resumo" class="numeros"></div>
+    </article>
+
+    <article class="cartao">
+      <h2>Consumo (km/l)</h2>
+      <div id="consumo-medias" class="medias"></div>
+      <div id="grafico-consumo" class="grafico"></div>
+      <p id="grafico-consumo-info" class="legenda"></p>
+    </article>
+
+    <article class="cartao">
+      <h2>Gasto por mês</h2>
+      <div id="grafico-meses"></div>
+      <p id="grafico-meses-info" class="legenda"></p>
+    </article>
+
+    <article class="cartao">
+      <h2>Backup</h2>
+      <p id="backup-info" class="legenda" style="margin:0 0 10px"></p>
+      <div class="acoes">
+        <button id="exportar" type="button">Exportar JSON</button>
+        <button id="importar" type="button">Importar JSON</button>
+        <input id="importar-arquivo" type="file" accept="application/json,.json" hidden>
+      </div>
+    </article>
+  </section>
+
+  <!-- ================================================= ABASTECER -->
+  <section id="tela-abastecer" class="tela" hidden>
+    <form id="form-abast" class="cartao" novalidate autocomplete="off">
+      <h2 id="form-abast-titulo" style="margin-bottom:10px">Novo abastecimento</h2>
+      <div class="linha duas">
+        <label>Data <input type="date" name="data"></label>
+        <label>Odômetro (km) <input name="km" inputmode="numeric"></label>
+      </div>
+      <div class="linha tres">
+        <label>Litros <input name="litros" inputmode="decimal"></label>
+        <label>R$/litro <input name="precoLitro" inputmode="decimal"></label>
+        <label>Total R$ <input name="total" inputmode="decimal"></label>
+      </div>
+      <fieldset class="segmentado">
+        <legend>Combustível</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="combustivel" value="etanol"><span>Etanol</span></label>
+          <label><input type="radio" name="combustivel" value="gasolina"><span>Gasolina</span></label>
+          <label><input type="radio" name="combustivel" value="mistura"><span>Mistura</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="segmentado">
+        <legend>Tanque</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="tanque" value="cheio"><span>Cheio</span></label>
+          <label><input type="radio" name="tanque" value="parcial"><span>Parcial</span></label>
+        </div>
+      </fieldset>
+      <p id="form-abast-erro" class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="submit" class="primario">Salvar</button>
+        <button type="button" id="abast-cancelar" hidden>Cancelar</button>
+        <button type="button" id="abast-excluir" class="perigo" hidden>Excluir</button>
+      </div>
+    </form>
+
+    <article class="cartao">
+      <h2>Histórico</h2>
+      <ul id="lista-abast" class="lista"></ul>
+    </article>
+  </section>
+
+  <!-- ================================================= MANUTENÇÃO -->
+  <section id="tela-manutencao" class="tela" hidden>
+    <article class="cartao">
+      <div class="cab"><h2>Lembretes</h2><button id="novo-lembrete" type="button" class="pequeno">+ Lembrete</button></div>
+      <ul id="lista-lembretes" class="lista"></ul>
+      <div class="acoes" style="margin-top:10px">
+        <button id="ativar-avisos" type="button" class="pequeno">Avisar no celular</button>
+      </div>
+      <p id="avisos-info" class="legenda"></p>
+    </article>
+
+    <article class="cartao">
+      <div class="cab"><h2>Serviços e despesas</h2><button id="novo-servico" type="button" class="pequeno">+ Serviço</button></div>
+      <ul id="lista-servicos" class="lista"></ul>
+    </article>
+  </section>
+
+  <!-- ================================================= OBD -->
+  <section id="tela-obd" class="tela" hidden>
+    <article class="cartao">
+      <p id="obd-status" class="status">Desconectado.</p>
+      <div class="acoes">
+        <button id="obd-conectar" type="button" class="primario">Conectar adaptador</button>
+        <button id="obd-desconectar" type="button" hidden>Desconectar</button>
+      </div>
+    </article>
+
+    <div id="obd-medidores" class="medidores"></div>
+
+    <article id="obd-consumo" class="cartao" hidden>
+      <h2>Consumo</h2>
+      <div class="numeros">
+        <div class="numero"><span>Agora</span><strong id="obd-instantaneo">—</strong><small id="obd-instantaneo-un"></small></div>
+        <div class="numero"><span>Média desta viagem</span><strong id="obd-media">—</strong><small>km/l</small></div>
+        <div class="numero"><span>Distância</span><strong id="obd-distancia">—</strong><small>km</small></div>
+        <div class="numero"><span>Combustível gasto</span><strong id="obd-litros">—</strong><small>L</small></div>
+      </div>
+      <p id="obd-fonte" class="legenda"></p>
+    </article>
+
+    <article id="obd-dtc" class="cartao" hidden>
+      <h2>Códigos de falha</h2>
+      <p id="obd-luz" class="legenda" style="margin:0 0 10px"></p>
+      <div class="acoes">
+        <button id="dtc-ler" type="button">Ler códigos</button>
+        <button id="dtc-apagar" type="button" class="perigo">Apagar códigos</button>
+      </div>
+      <ul id="dtc-lista" class="lista dtc"></ul>
+    </article>
+  </section>
+</main>
+
+<nav class="abas" aria-label="Telas">
+  <button type="button" data-tela="painel" aria-current="page">
+    <svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>Painel
+  </button>
+  <button type="button" data-tela="abastecer">
+    <svg viewBox="0 0 24 24"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M5 10h9"/><path d="M14 8l3 2v7a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>Abastecer
+  </button>
+  <button type="button" data-tela="manutencao">
+    <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.4 9.4a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3 17 4l3 3-2.3 2.3"/></svg>Manutenção
+  </button>
+  <button type="button" data-tela="obd">
+    <svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>OBD
+  </button>
+</nav>
+
+<!-- ================================================= diálogos -->
+<dialog id="dlg-servico">
+  <form id="form-servico" novalidate autocomplete="off">
+    <h2 id="form-servico-titulo">Serviço</h2>
+    <div class="linha duas">
+      <label>Data <input type="date" name="data"></label>
+      <label>Km <input name="km" inputmode="numeric"></label>
+    </div>
+    <div class="linha"><label>Descrição <input name="descricao" placeholder="Ex.: revisão dos 20.000 km"></label></div>
+    <div class="linha"><label>Custo (R$) <input name="custo" inputmode="decimal"></label></div>
+    <p id="form-servico-nota" class="legenda" style="margin:0 0 10px"></p>
+    <p id="form-servico-erro" class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="submit" class="primario">Salvar</button>
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="button" id="servico-excluir" class="perigo" hidden>Excluir</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-lembrete">
+  <form id="form-lembrete" novalidate autocomplete="off">
+    <h2 id="form-lembrete-titulo">Lembrete</h2>
+    <div class="linha duas">
+      <label>Tipo <select name="tipo"></select></label>
+      <label>Nome <input name="titulo"></label>
+    </div>
+    <div class="linha duas">
+      <label>Vence em <input type="date" name="dataAlvo"></label>
+      <label class="so-km">Ou aos (km) <input name="kmAlvo" inputmode="numeric"></label>
+    </div>
+    <div class="linha duas">
+      <label>Repetir a cada (meses) <input name="intervaloMeses" inputmode="numeric"></label>
+      <label class="so-km">Repetir a cada (km) <input name="intervaloKm" inputmode="numeric"></label>
+    </div>
+    <div class="linha duas">
+      <label>Avisar antes (dias) <input name="avisoDias" inputmode="numeric"></label>
+      <label class="so-km">Avisar antes (km) <input name="avisoKm" inputmode="numeric"></label>
+    </div>
+    <p id="form-lembrete-erro" class="erro" role="alert"></p>
+    <div class="acoes">
+      <button type="submit" class="primario">Salvar</button>
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="button" id="lembrete-excluir" class="perigo" hidden>Excluir</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+</body>
+</html>
